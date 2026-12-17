@@ -124,6 +124,15 @@ curl -fsSL \
 | 更新 issue | `PUT /api/issues/<issue-uuid>?workspace_slug=<slug>` | **注意是 `PUT` 而非 `PATCH`**；建议携带 `expected_revision` |
 | 发表评论 | `POST /api/issues/<issue-uuid>/comments?workspace_slug=<slug>` | JSON body 为 `{"content": "..."}` |
 
+### 4. 关闭 issue 的固定流程（评论原因 + 关状态）
+
+关闭任何 issue 前必须先留评论说明原因，再做状态变更，保证 issue 历史可追溯：
+
+1. **评论**：`POST /api/issues/<issue-uuid>/comments?workspace_slug=<slug>`，body 为 `{"content": "关闭原因…"}`（含谁要求关闭、为什么）
+2. **关状态**：`PUT /api/issues/<issue-uuid>?workspace_slug=<slug>`，body 为 `{"status": "done", "expected_revision": <当前值>}`（更新一律 PUT 不用 PATCH）
+3. **注意 revision 陷阱**：第 1 步评论会使 revision +1，若先取了 revision 再评论，PUT 会 409 `revision_conflict`——评论后重新 GET 取最新 revision 再 PUT
+4. 无痕关闭（不留评论直接改状态）禁止
+
 ## 检查项
 
 - [ ] 已执行 `agent-vault vault discover --vault "$AGENT_VAULT_VAULT"` 并确认使用的是当前 Agent 自己的 `MULTICA_PAT`
